@@ -243,14 +243,7 @@ if (isAdmin.value) loadUsers()
       </template>
     </el-dialog>
 
-    <el-dialog v-model="batchOpen" title="批量分配（按列表从上到下顺序一一配对）" width="900px" append-to-body>
-      <el-alert
-        title="左栏勾选密钥、右栏勾选用户，数量需一致；按各自列表从上到下顺序配对，一个用户只能绑定一个 key。"
-        type="info"
-        :closable="false"
-        show-icon
-        class="mb8"
-      />
+    <el-dialog v-model="batchOpen" title="批量分配" width="900px" append-to-body>
       <el-row :gutter="16">
         <el-col :span="12">
           <div class="batch-title">密钥（{{ selectedKeys.length }} 已选）</div>
