@@ -33,15 +33,19 @@ function openBatch() {
 }
 
 function submitBatch() {
-  if (selectedKeys.value.length === 0 || selectedUsers.value.length === 0) {
-    proxy.$modal.msgWarning('请先在左右两栏分别勾选密钥和用户')
+  if (selectedKeys.value.length === 0) {
+    proxy.$modal.msgWarning('请先在左栏勾选要分配的密钥')
     return
   }
-  if (selectedKeys.value.length !== selectedUsers.value.length) {
-    proxy.$modal.msgWarning('密钥与用户数量需一致，才能按顺序一一配对')
-    return
+  const data = { keyIds: [...selectedKeys.value] }
+  // 右栏未勾选用户时不传 userIds，后端自动分配给无 key 用户
+  if (selectedUsers.value.length > 0) {
+    if (selectedKeys.value.length !== selectedUsers.value.length) {
+      proxy.$modal.msgWarning('勾选用户时需与密钥数量一致，按顺序一一配对')
+      return
+    }
+    data.userIds = [...selectedUsers.value]
   }
-  const data = { keyIds: [...selectedKeys.value], userIds: [...selectedUsers.value] }
   batchBindKeys(data).then(res => {
     proxy.$modal.msgSuccess('批量分配成功 ' + (res.data || 0) + ' 条')
     batchOpen.value = false
@@ -255,7 +259,7 @@ if (isAdmin.value) loadUsers()
           </el-table>
         </el-col>
         <el-col :span="12">
-          <div class="batch-title">用户（{{ selectedUsers.length }} 已选）</div>
+          <div class="batch-title">用户（{{ selectedUsers.length }} 已选，不选则自动分配）</div>
           <el-table :data="userOptions" height="360" @selection-change="rows => selectedUsers = rows.map(r => r.userId)">
             <el-table-column type="selection" width="45" />
             <el-table-column label="ID" prop="userId" width="70" />
