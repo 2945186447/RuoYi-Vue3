@@ -24,12 +24,26 @@ const bindForm = reactive({ id: null, userId: null })
 const batchOpen = ref(false)
 const selectedKeys = ref([])
 const selectedUsers = ref([])
+const batchAllKeys = ref([])
+
+// 左栏只显示未分配（userId 为空）的 key
+const availableKeys = computed(() => batchAllKeys.value.filter(k => !k.userId))
+// 右栏只显示尚未绑定 key 的用户
+const availableUsers = computed(() => {
+  const bound = new Set(batchAllKeys.value.filter(k => k.userId).map(k => k.userId))
+  return userOptions.value.filter(u => !bound.has(u.userId))
+})
 
 function openBatch() {
   selectedKeys.value = []
   selectedUsers.value = []
   batchOpen.value = true
   if (!userOptions.value.length) loadUsers()
+  listKeys({ pageNum: 1, pageSize: 1000 }).then(res => {
+    batchAllKeys.value = Array.isArray(res.rows) ? res.rows : []
+  }).catch(() => {
+    batchAllKeys.value = []
+  })
 }
 
 function submitBatch() {
@@ -251,7 +265,7 @@ if (isAdmin.value) loadUsers()
       <el-row :gutter="16">
         <el-col :span="12">
           <div class="batch-title">密钥（{{ selectedKeys.length }} 已选）</div>
-          <el-table :data="keyList" height="360" @selection-change="rows => selectedKeys = rows.map(r => r.id)">
+          <el-table :data="availableKeys" height="360" @selection-change="rows => selectedKeys = rows.map(r => r.id)">
             <el-table-column type="selection" width="45" />
             <el-table-column label="ID" prop="id" width="70" />
             <el-table-column label="名称" prop="keyName" :show-overflow-tooltip="true" />
@@ -260,7 +274,7 @@ if (isAdmin.value) loadUsers()
         </el-col>
         <el-col :span="12">
           <div class="batch-title">用户（{{ selectedUsers.length }} 已选）</div>
-          <el-table :data="userOptions" height="360" @selection-change="rows => selectedUsers = rows.map(r => r.userId)">
+          <el-table :data="availableUsers" height="360" @selection-change="rows => selectedUsers = rows.map(r => r.userId)">
             <el-table-column type="selection" width="45" />
             <el-table-column label="ID" prop="userId" width="70" />
             <el-table-column label="用户" prop="nickName" :show-overflow-tooltip="true" />
