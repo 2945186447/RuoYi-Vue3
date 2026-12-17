@@ -1,6 +1,6 @@
 <template>
-  <div class="header-search">
-    <svg-icon class-name="search-icon" icon-class="search" @click.stop="click" />
+  <div class="header-search" @click.stop="click">
+    <svg-icon class-name="search-icon" icon-class="search" />
     <el-dialog
       v-model="show"
       width="600"

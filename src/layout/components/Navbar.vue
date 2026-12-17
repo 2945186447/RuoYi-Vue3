@@ -181,7 +181,7 @@ async function toggleTheme(event) {
 }
 
 .navbar {
-  height: 50px;
+  height: 60px;
   overflow: hidden;
   position: relative;
   background: var(--navbar-bg);
@@ -227,7 +227,7 @@ async function toggleTheme(event) {
 
   .right-menu {
     height: 100%;
-    line-height: 50px;
+    line-height: 60px;
     display: flex;
     align-items: center;
     margin-left: auto;
@@ -244,6 +244,15 @@ async function toggleTheme(event) {
       color: #5a5e66;
       vertical-align: text-bottom;
 
+      /* art 风格搜索胶囊：同 scoped 作用域后置覆盖，避免被 height:100% 撑满整条顶栏 */
+      &.header-search {
+        display: inline-flex;
+        align-items: center;
+        height: 36px;
+        line-height: 36px;
+        align-self: center;
+      }
+
       &.hover-effect {
         cursor: pointer;
         transition: background 0.3s;
@@ -258,8 +267,9 @@ async function toggleTheme(event) {
         align-items: center;
 
         svg {
+          font-size: 20px;
           transition: transform 0.3s;
-          
+
           &:hover {
             transform: scale(1.15);
           }
@@ -270,11 +280,14 @@ async function toggleTheme(event) {
     .avatar-container {
       margin-right: 0px;
       padding-right: 0px;
+      display: flex;
+      align-items: center;
 
       .avatar-wrapper {
-        margin-top: 10px;
         right: 8px;
         position: relative;
+        display: flex;
+        align-items: center;
 
         .user-avatar {
           cursor: pointer;
@@ -285,18 +298,17 @@ async function toggleTheme(event) {
         }
 
         .user-nickname{
-          position: relative;
-          left: 0px;
-          bottom: 10px;
           font-size: 14px;
           font-weight: bold;
+          line-height: 1;
         }
 
         i {
           cursor: pointer;
           position: absolute;
           right: -20px;
-          top: 25px;
+          top: 50%;
+          transform: translateY(-50%);
           font-size: 12px;
         }
       }

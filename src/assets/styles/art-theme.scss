@@ -1,0 +1,207 @@
+/**
+ * Art Design Pro 视觉皮肤层（L2 布局外壳）
+ * 目标：白侧栏(DESIGN) + 60px 顶栏 + 浅灰底/白卡片页面 + 顺滑过渡，对齐 art-design-pro 主图视觉。
+ * 仅覆盖外观，不动业务结构、路由、权限与 API。
+ *
+ * 回滚需同时还原：
+ *   1. 删除本文件并从 index.scss 移除 @use './art-theme.scss'
+ *   2. variables.module.scss 颜色常量/侧栏宽度还原
+ *   3. src/settings.js 的 sideTheme 还原为 theme-dark
+ *   4. src/store/modules/settings.js 默认主题色、Settings/index.vue 预设色板还原
+ *   5. Navbar.vue / AppMain.vue 的高度常量 60/94 还原为 50/84
+ */
+
+:root {
+  --art-radius: 0.75rem;
+  --art-bg: #f5f7fa;
+  --art-card-bg: #ffffff;
+  --art-card-border: #e5e8ee;
+  --art-text: #29343d;
+  --art-text-muted: #6b6b6b;
+  --art-menu-active-text: #ffffff;
+  --art-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.08);
+  --art-el-active-color: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+  --el-border-radius-base: calc(var(--art-radius) - 0.25rem);
+  --el-border-radius-small: calc(var(--art-radius) - 0.375rem);
+  --el-border-radius-round: 999px;
+  --el-border-radius-circle: 50%;
+}
+
+html.dark {
+  --art-bg: #141414;
+  --art-card-bg: #1d1e1f;
+  --art-card-border: #303030;
+  --art-text: #ffffff;
+  --art-text-muted: #d0d0d0;
+  --art-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- 内容区：浅灰底 + 页面白卡片（art 的 .page-content 观感） ---------- */
+.app-main {
+  background-color: var(--art-bg);
+}
+
+.app-container {
+  box-sizing: border-box;
+  width: calc(100% - 40px);
+  margin: 20px auto;
+  padding: 20px;
+  background: var(--art-card-bg);
+  border: 1px solid var(--art-card-border);
+  border-radius: var(--art-radius) !important;
+  box-shadow: var(--art-shadow) !important;
+  /* 不设 overflow:hidden：全局容器裁切会破坏业务页的 sticky 表头/工具栏与外溢下拉浮层。
+     圆角描边由 border-radius 自身呈现，无需裁剪。 */
+}
+
+/* 页面内的表格/卡片沿用同一套描边与圆角 */
+.app-container > .el-card,
+.app-container > .el-table,
+.app-container .box-card {
+  border: 1px solid var(--art-card-border) !important;
+  border-radius: var(--art-radius) !important;
+}
+
+.el-card {
+  border-color: var(--art-card-border);
+  border-radius: var(--art-radius) !important;
+  box-shadow: var(--art-shadow) !important;
+}
+
+/* ---------- Element Plus 组件微调 ---------- */
+.el-button {
+  border-radius: calc(var(--art-radius) - 0.25rem) !important;
+  font-weight: 500;
+}
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  border-radius: calc(var(--art-radius) - 0.25rem) !important;
+}
+.el-tag { border-radius: calc(var(--art-radius) - 0.375rem); }
+.el-table {
+  border-radius: var(--art-radius);
+  --el-table-border-color: var(--art-card-border);
+  --el-table-header-bg-color: var(--art-bg);
+}
+.el-dialog,
+.el-drawer { border-radius: var(--art-radius) !important; }
+.el-menu-item,
+.el-sub-menu__title { border-radius: calc(var(--art-radius) - 0.375rem) !important; }
+
+/* ---------- 顶栏 Navbar：60px + art 搜索入口 ---------- */
+.navbar {
+  height: 60px;
+  background-color: var(--art-card-bg) !important;
+  border-bottom: 1px solid var(--art-card-border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+  color: var(--art-text);
+}
+html.dark .navbar {
+  border-bottom-color: var(--art-card-border);
+  box-shadow: 0 1px 4px rgba(255, 255, 255, 0.06);
+}
+
+/* 面包屑 */
+.navbar .el-breadcrumb__inner,
+.navbar .el-breadcrumb__inner a,
+.navbar .el-breadcrumb .no-redirect {
+  color: var(--art-text-muted) !important;
+  font-weight: 400;
+}
+.navbar .el-breadcrumb__inner:hover,
+.navbar .el-breadcrumb__inner a:hover { color: var(--el-color-primary) !important; }
+.navbar .el-breadcrumb__separator { color: var(--art-text-muted) !important; font-weight: 400; }
+
+/* HeaderSearch：把图标做成 art 风格的顶栏搜索胶囊框（复用原有对话框逻辑）。
+   用 .right-menu-item 后缀提高特异性，压过 scoped 的 height:100%，避免被撑成整条顶栏高。 */
+.navbar .right-menu .header-search.right-menu-item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: center;
+  align-items: center;
+  height: 36px;
+  line-height: 36px;
+  width: 160px;
+  padding: 0 12px;
+  margin-right: 16px;
+  border: 1px solid var(--art-card-border);
+  border-radius: var(--el-border-radius-base);
+  background: var(--art-bg);
+  color: var(--art-text-muted);
+  cursor: text;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.navbar .right-menu .header-search.right-menu-item:hover {
+  border-color: var(--el-color-primary);
+  box-shadow: 0 0 0 2px var(--art-el-active-color);
+}
+/* 图标组与搜索框保持呼吸感，去掉紧贴的分隔竖线 */
+.navbar .right-menu .header-search.right-menu-item + .right-menu-item {
+  margin-left: 0;
+}
+.navbar .header-search .search-icon {
+  font-size: 16px;
+  margin-right: 8px;
+}
+.navbar .header-search::after {
+  content: '搜索菜单';
+  font-size: 13px;
+}
+
+/* ---------- 侧栏：白底 DESIGN 风格 ---------- */
+.sidebar-container {
+  border-right: 1px solid var(--art-card-border);
+  background-color: var(--art-card-bg) !important;
+}
+.sidebar-container .el-menu {
+  background-color: transparent;
+}
+/* 浅色(DESIGN)菜单：文字 #29343D，hover 浅灰，激活主色浅底 + 主色字。
+   透明边框 + background-clip 让相邻菜单项的背景块之间留出缝隙，形成 art 那种独立圆角块。 */
+#app .sidebar-container.theme-light .el-menu-item,
+#app .sidebar-container.theme-light .el-sub-menu > .el-sub-menu__title {
+  color: var(--art-text) !important;
+  border: 3px solid transparent !important;
+  background-clip: padding-box;
+  border-radius: 8px !important;
+}
+#app .sidebar-container.theme-light .el-menu-item:hover,
+#app .sidebar-container.theme-light .el-sub-menu > .el-sub-menu__title:hover {
+  background-color: var(--art-bg) !important;
+}
+#app .sidebar-container.theme-light .el-menu-item.is-active,
+#app .sidebar-container.theme-light .el-sub-menu.is-active > .el-sub-menu__title {
+  color: var(--el-color-primary) !important;
+  background-color: var(--art-el-active-color) !important;
+}
+/* 深色菜单（用户手动切回时）：柔化背景 + 白字 */
+#app .sidebar-container.theme-dark .el-menu-item.is-active,
+#app .sidebar-container.theme-dark .el-sub-menu.is-active > .el-sub-menu__title {
+  color: var(--art-menu-active-text) !important;
+  background-color: color-mix(in srgb, var(--el-color-primary) 18%, transparent) !important;
+}
+
+/* ---------- 标签页 ---------- */
+.tags-view-container {
+  background: var(--art-card-bg);
+  border-bottom: 1px solid var(--art-card-border);
+}
+.tags-view-wrapper .tags-view-item {
+  border-radius: calc(var(--art-radius) - 0.375rem) !important;
+}
+/* 激活标签文字沿用框架默认（card 模式白字），不要覆盖为 --el-color-primary */
+
+/* ---------- 路由过渡（art 的平滑切换） ---------- */
+.fade-transform-enter-active,
+.fade-transform-leave-active {
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.fade-transform-enter-from {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+.fade-transform-leave-to {
+  opacity: 0;
+  transform: translateX(12px);
+}
