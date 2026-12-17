@@ -129,7 +129,7 @@ function handleToggle(row) {
     proxy.$modal.msgSuccess(next === 'active' ? '已启用' : '已停用')
     getList()
   }).catch(err => {
-    proxy.$modal.msgError((err && err.msg) || '操作失败')
+    if (err && (err.msg || err.message)) proxy.$modal.msgError(err.msg || err.message)
   })
 }
 
@@ -138,7 +138,7 @@ function handleDuplicate(row) {
     proxy.$modal.msgSuccess('复制成功')
     getList()
   }).catch(err => {
-    proxy.$modal.msgError((err && err.msg) || '复制失败')
+    if (err && (err.msg || err.message)) proxy.$modal.msgError(err.msg || err.message)
   })
 }
 

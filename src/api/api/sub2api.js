@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 所有接口经若依后端 /api/proxy 代理，实时代理自 sub2api；
 // 若依响应形如 { code: 200, msg: 'success', data: <sub2api 业务数据> }。
 
-// 分组管理：所有接口经 /api/proxy/groups*，详见 docs/sub2api-api.md
+// 分组管理：所有接口经 /api/proxy/groups*，接口契约见后端仓库 RuoYi-Vue/docs/sub2api-api.md
 // 分页查询：data = { items, total, page, page_size, pages }
 export function listGroups(params) {
   return request({ url: '/api/proxy/groups', method: 'get', params })

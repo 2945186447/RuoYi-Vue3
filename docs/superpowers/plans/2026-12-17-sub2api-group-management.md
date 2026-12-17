@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 接口一律走 `/api/proxy/groups*`，以 `docs/sub2api-api.md` 为准；权限码 `api:pricing:list` / `api:pricing:edit` / `api:pricing:remove` 逐字使用。
+- 接口一律走 `/api/proxy/groups*`，契约见后端仓库 `RuoYi-Vue/docs/sub2api-api.md`；权限码 `api:pricing:list` / `api:pricing:edit` / `api:pricing:remove` 逐字使用。
 - 分页响应取 `res.data.items` / `.total`（`request.js` 已返回 `res.data`）；全量接口 `res.data` 为数组。
 - 后端 `sub2api` 业务错误通过 body `code` 表示，前端用 `ElMessage.error(res.msg)` 展示，不额外包装。
 - 只传变更字段给修改接口（文档 2.5）；删除必须二次确认（文档 2.8 提示可能被拒）。

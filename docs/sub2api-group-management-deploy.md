@@ -15,7 +15,7 @@
 说明：
 - 页面走 `<script setup name="Sub2ApiGroup">`，遵循 script→template 顺序；权限码 `api:pricing:list/edit/remove` 与后端一致。
 - “中转管理 → 分组管理” 路由由**数据库动态菜单**注册，前端 router 不改。
-- 本次未改动现有只读「定价管理」页。
+- 原「AI 资源管理」下的 Key/上游账号/定价管理/用量统计四个页面已按需求确认为废代码并删除（commit `98de1d4`），对应的旧菜单 SQL 与后端旧接口也已清理，仅保留分组管理。
 
 ### 后端（仓库 RuoYi-Vue，分支 `sub2api-group-menu`）
 
@@ -60,7 +60,7 @@
 
 - `index.vue` 启停/复制失败的错误提取缺 `.message` 兜底，与新建/删除不一致（全局拦截器已弹真实原因，页面弹通用文案）。
 - `platformOptions` 硬编码 5 个平台，sub2api 新增平台无法选，后续可改字典下发。
-- `sub2api.js` 首次提交时包含其他模块函数，且 key/account/usage/pricing 页面仍未纳入 Git 跟踪（仓库卫生，非运行时缺陷）。
+- ~~`sub2api.js` 首次提交时包含其他模块函数，且 key/account/usage/pricing 页面仍未纳入 Git 跟踪~~ 已解决：四个页面曾于 `b9d8491` 加入、又于 `98de1d4` 按需求删除；`sub2api.js` 现仅保留 13 个分组相关函数。
 
 ## 六、远端分支
 
