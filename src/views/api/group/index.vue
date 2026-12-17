@@ -79,9 +79,16 @@ function resetForm() {
   originalForm.value = null
 }
 
+function openDialog() {
+  dialogVisible.value = true
+  nextTick(() => {
+    proxy.$refs.formRef && proxy.$refs.formRef.clearValidate()
+  })
+}
+
 function handleAdd() {
   resetForm()
-  dialogVisible.value = true
+  openDialog()
 }
 
 function handleUpdate(row) {
@@ -93,26 +100,26 @@ function handleUpdate(row) {
   form.rate_multiplier = row.rate_multiplier
   form.is_exclusive = !!row.is_exclusive
   originalForm.value = { ...form }
-  dialogVisible.value = true
+  openDialog()
 }
 
 function handleSave() {
-  if (!form.name || !form.platform || form.rate_multiplier === null || form.rate_multiplier === undefined) {
-    proxy.$modal.msgError('请填写必填项')
-    return
-  }
-  const payload = changedFields(originalForm.value, form)
-  if (form.id && Object.keys(payload).length === 0) {
-    dialogVisible.value = false
-    return
-  }
-  const request = form.id ? updateGroup(form.id, payload) : createGroup(payload)
-  request.then(() => {
-    proxy.$modal.msgSuccess(form.id ? '修改成功' : '新建成功')
-    dialogVisible.value = false
-    getList()
-  }).catch(err => {
-    proxy.$modal.msgError((err && err.msg) || (err && err.message) || '操作失败')
+  // 用 ElForm 的 rules 做字段级必填校验（name/platform/rate_multiplier）
+  proxy.$refs.formRef.validate(valid => {
+    if (!valid) return
+    const payload = changedFields(originalForm.value, form)
+    if (form.id && Object.keys(payload).length === 0) {
+      dialogVisible.value = false
+      return
+    }
+    const request = form.id ? updateGroup(form.id, payload) : createGroup(payload)
+    request.then(() => {
+      proxy.$modal.msgSuccess(form.id ? '修改成功' : '新建成功')
+      dialogVisible.value = false
+      getList()
+    }).catch(err => {
+      proxy.$modal.msgError((err && err.msg) || (err && err.message) || '操作失败')
+    })
   })
 }
 
