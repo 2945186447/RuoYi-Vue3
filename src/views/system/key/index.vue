@@ -146,14 +146,6 @@ if (isAdmin.value) loadUsers()
       <right-toolbar @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-alert
-      title="密钥明文不会展示；删除仅移除若依记录，不会注销 CPAMC 中的 key。"
-      type="info"
-      :closable="false"
-      show-icon
-      class="mb8"
-    />
-
     <el-table v-loading="loading" :data="keyList">
       <el-table-column label="ID" align="center" prop="id" width="80" />
       <el-table-column label="名称" align="center" prop="keyName" :show-overflow-tooltip="true" />
