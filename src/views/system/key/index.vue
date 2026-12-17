@@ -78,6 +78,7 @@ function submitCreate() {
   proxy.$refs.createRef.validate(valid => {
     if (!valid) return
     const payload = { keyName: createForm.keyName, remark: createForm.remark }
+    // 绑定用户留空时不传 userId（默认不绑定）；只有明确选择才传给后端指定用户。
     if (isAdmin.value && createForm.userId) payload.userId = createForm.userId
     createKey(payload).then(() => {
       proxy.$modal.msgSuccess('创建成功')
@@ -181,13 +182,13 @@ if (isAdmin.value) loadUsers()
         <el-form-item label="名称" prop="keyName">
           <el-input v-model="createForm.keyName" placeholder="请输入密钥名称" />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="createForm.remark" type="textarea" :rows="2" placeholder="请输入备注" />
-        </el-form-item>
         <el-form-item v-if="isAdmin" label="绑定用户" prop="userId">
-          <el-select v-model="createForm.userId" placeholder="不填则绑到自己" clearable filterable style="width: 100%">
+          <el-select v-model="createForm.userId" placeholder="不填默认不绑定" clearable filterable style="width: 100%">
             <el-option v-for="u in userOptions" :key="u.userId" :label="u.nickName + ' (' + u.userName + ')'" :value="u.userId" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="createForm.remark" type="textarea" :rows="2" placeholder="请输入备注" />
         </el-form-item>
       </el-form>
       <template #footer>
