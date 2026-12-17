@@ -3,9 +3,10 @@ import request from '@/utils/request'
 // 中转 API Key 管理：接口前缀 /relay/key，详见 RuoYi-Vue/docs/relay-key-frontend-api.md
 // request 工具自动带若依 token（无 Bearer 前缀），并已对非 200 响应做全局提示与 reject。
 
-// 查询密钥列表：管理员可传 userId 查指定用户，普通用户只看自己。data 为 KeyItem 数组。
-export function listKeys(userId) {
-  return request({ url: '/relay/key/list', method: 'get', params: { userId } })
+// 查询密钥列表：后端返回 RuoYi 标准分页 TableDataInfo（{ rows, total }）。
+// 管理员可传 userId 查指定用户，普通用户只看自己。
+export function listKeys(query) {
+  return request({ url: '/relay/key/list', method: 'get', params: query })
 }
 
 // 创建密钥：可选 keyName / remark / userId（仅管理员可指定绑定用户）。
@@ -14,9 +15,9 @@ export function createKey(data) {
   return request({ url: '/relay/key/create', method: 'post', params: data })
 }
 
-// 绑定到用户（改绑，仅管理员）
+// 绑定到用户（仅管理员）：userId 不传则解绑（不带该参数）
 export function bindKey(id, userId) {
-  return request({ url: '/relay/key/' + id + '/bind', method: 'put', params: { userId } })
+  return request({ url: '/relay/key/' + id + '/bind', method: 'put', params: userId ? { userId } : {} })
 }
 
 // 删除密钥记录：只删若依本地绑定，不删除 CPAMC 中的 key

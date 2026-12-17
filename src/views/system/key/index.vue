@@ -8,7 +8,8 @@ const loading = ref(true)
 const keyList = ref([])
 const isAdmin = computed(() => proxy.$auth.hasRole('admin'))
 const userOptions = ref([])
-const queryParams = reactive({ userId: undefined })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, userId: undefined })
+const total = ref(0)
 
 const createOpen = ref(false)
 const createForm = reactive({ keyName: '', remark: '', userId: undefined })
@@ -18,9 +19,6 @@ const createRules = {
 
 const bindOpen = ref(false)
 const bindForm = reactive({ id: null, userId: null })
-const bindRules = {
-  userId: [{ required: true, message: '请选择绑定用户', trigger: 'change' }]
-}
 
 function statusType(status) {
   if (status === '0') return 'success'
@@ -38,11 +36,13 @@ function statusLabel(status) {
 
 function getList() {
   loading.value = true
-  listKeys(queryParams.userId).then(res => {
-    keyList.value = Array.isArray(res.data) ? res.data : []
+  listKeys(queryParams).then(res => {
+    keyList.value = Array.isArray(res.rows) ? res.rows : []
+    total.value = res.total || 0
     loading.value = false
   }).catch(() => {
     keyList.value = []
+    total.value = 0
     loading.value = false
   })
 }
@@ -98,20 +98,18 @@ function handleBind(row) {
 }
 
 function submitBind() {
-  proxy.$refs.bindRef.validate(valid => {
-    if (!valid) return
-    bindKey(bindForm.id, bindForm.userId).then(() => {
-      proxy.$modal.msgSuccess('绑定成功')
-      bindOpen.value = false
-      getList()
-    }).catch(err => {
-      if (err && (err.message || err.msg)) proxy.$modal.msgError(err.message || err.msg)
-    })
+  // userId 不传则后端解绑
+  bindKey(bindForm.id, bindForm.userId).then(() => {
+    proxy.$modal.msgSuccess(bindForm.userId ? '绑定成功' : '已解除绑定')
+    bindOpen.value = false
+    getList()
+  }).catch(err => {
+    if (err && (err.message || err.msg)) proxy.$modal.msgError(err.message || err.msg)
   })
 }
 
 function handleDelete(row) {
-  proxy.$modal.confirm('确认删除密钥「' + row.keyName + '」的若依记录？注意：仅删除若依本地记录，CPAMC 中的 key 不受影响。').then(() => {
+  proxy.$modal.confirm('确认删除密钥「' + row.keyName + '」？将同时删除若依记录与 CPAMC 中的 key，使用该 key 的客户端会失效。').then(() => {
     return deleteKey(row.id)
   }).then(() => {
     proxy.$modal.msgSuccess('删除成功')
@@ -141,7 +139,7 @@ if (isAdmin.value) loadUsers()
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button type="primary" plain icon="Plus" @click="handleCreate" v-hasPermi="['relay:key:add']">创建密钥</el-button>
+        <el-button type="primary" plain icon="Plus" @click="handleCreate" v-hasPermi="['system:key:add']">创建密钥</el-button>
       </el-col>
       <right-toolbar @queryTable="getList"></right-toolbar>
     </el-row>
@@ -163,11 +161,19 @@ if (isAdmin.value) loadUsers()
       <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true" />
       <el-table-column label="操作" align="center" width="180" class-name="small-padding fixed-width">
         <template #default="scope">
-          <el-button v-if="isAdmin" link type="primary" size="small" @click="handleBind(scope.row)" v-hasPermi="['relay:key:edit']">绑定用户</el-button>
-          <el-button link type="danger" size="small" @click="handleDelete(scope.row)" v-hasPermi="['relay:key:remove']">删除</el-button>
+          <el-button v-if="isAdmin" link type="primary" size="small" @click="handleBind(scope.row)" v-hasPermi="['system:key:edit']">绑定用户</el-button>
+          <el-button link type="danger" size="small" @click="handleDelete(scope.row)" v-hasPermi="['system:key:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
+
+    <pagination
+      v-show="total > 0"
+      :total="total"
+      v-model:page="queryParams.pageNum"
+      v-model:limit="queryParams.pageSize"
+      @pagination="getList"
+    />
 
     <el-dialog v-model="createOpen" title="创建密钥" width="500px" append-to-body>
       <el-form ref="createRef" :model="createForm" :rules="createRules" label-width="80px">
@@ -190,9 +196,9 @@ if (isAdmin.value) loadUsers()
     </el-dialog>
 
     <el-dialog v-model="bindOpen" title="绑定用户" width="500px" append-to-body>
-      <el-form ref="bindRef" :model="bindForm" :rules="bindRules" label-width="80px">
+      <el-form ref="bindRef" :model="bindForm" label-width="80px">
         <el-form-item label="绑定用户" prop="userId">
-          <el-select v-model="bindForm.userId" placeholder="请选择用户" filterable style="width: 100%">
+          <el-select v-model="bindForm.userId" placeholder="不填则解除绑定" clearable filterable style="width: 100%">
             <el-option v-for="u in userOptions" :key="u.userId" :label="u.nickName + ' (' + u.userName + ')'" :value="u.userId" />
           </el-select>
         </el-form-item>
