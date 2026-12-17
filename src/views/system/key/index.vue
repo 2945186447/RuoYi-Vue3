@@ -259,7 +259,7 @@ if (isAdmin.value) loadUsers()
           </el-table>
         </el-col>
         <el-col :span="12">
-          <div class="batch-title">用户（{{ selectedUsers.length }} 已选，不选则自动分配）</div>
+          <div class="batch-title">用户（{{ selectedUsers.length }} 已选）</div>
           <el-table :data="userOptions" height="360" @selection-change="rows => selectedUsers = rows.map(r => r.userId)">
             <el-table-column type="selection" width="45" />
             <el-table-column label="ID" prop="userId" width="70" />
