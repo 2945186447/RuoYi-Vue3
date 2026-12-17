@@ -2,12 +2,13 @@ import { defineConfig, loadEnv } from 'vite'
 import path from 'path'
 import createVitePlugins from './vite/plugins'
 
-const baseUrl = 'http://localhost:8080' // 后端接口
-
 // https://vitejs.dev/config/
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd())
   const { VITE_APP_ENV } = env
+  // 开发代理目标：优先用环境变量（.env.development / .env.development.local），
+  // 未配置时回退到本地后端。避免把机器专属地址写死在版本库里。
+  const baseUrl = env.VITE_PROXY_TARGET || 'http://localhost:8080'
   return {
     // 部署生产环境和开发环境下的URL。
     // 默认情况下，vite 会假设你的应用是被部署在一个域名的根路径上
@@ -42,9 +43,13 @@ export default defineConfig(({ mode, command }) => {
     },
     // vite 相关配置
     server: {
-      port: 80,
+      port: 5173,
       host: true,
-      open: true,
+      open: false,
+      // 忽略编辑器保存时产生的 .tmpdir 临时目录，避免 Vite watcher 触发 EBUSY 崩溃。
+      watch: {
+        ignored: ['**/.*.tmpdir/**', '**/node_modules/**', '**/.git/**']
+      },
       proxy: {
         // https://cn.vitejs.dev/config/#server-proxy
         '/dev-api': {
