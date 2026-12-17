@@ -1,5 +1,5 @@
 <script setup name="SystemKey">
-import { listKeys, createKey, bindKey, deleteKey } from '@/api/relay/key'
+import { listKeys, createKey, bindKey, deleteKey, batchBindKeys } from '@/api/relay/key'
 import { listUser } from '@/api/system/user'
 
 const { proxy } = getCurrentInstance()
@@ -19,6 +19,37 @@ const createRules = {
 
 const bindOpen = ref(false)
 const bindForm = reactive({ id: null, userId: null })
+
+// 批量分配：左右两栏多选，按勾选顺序一一配对
+const batchOpen = ref(false)
+const selectedKeys = ref([])
+const selectedUsers = ref([])
+
+function openBatch() {
+  selectedKeys.value = []
+  selectedUsers.value = []
+  batchOpen.value = true
+  if (!userOptions.value.length) loadUsers()
+}
+
+function submitBatch() {
+  if (selectedKeys.value.length === 0 || selectedUsers.value.length === 0) {
+    proxy.$modal.msgWarning('请先在左右两栏分别勾选密钥和用户')
+    return
+  }
+  if (selectedKeys.value.length !== selectedUsers.value.length) {
+    proxy.$modal.msgWarning('密钥与用户数量需一致，才能按顺序一一配对')
+    return
+  }
+  const data = { keyIds: [...selectedKeys.value], userIds: [...selectedUsers.value] }
+  batchBindKeys(data).then(res => {
+    proxy.$modal.msgSuccess('批量分配成功 ' + (res.data || 0) + ' 条')
+    batchOpen.value = false
+    getList()
+  }).catch(err => {
+    if (err && (err.message || err.msg)) proxy.$modal.msgError(err.message || err.msg)
+  })
+}
 
 function statusType(status) {
   if (status === '0') return 'success'
@@ -141,6 +172,9 @@ if (isAdmin.value) loadUsers()
       <el-col :span="1.5">
         <el-button type="primary" plain icon="Plus" @click="handleCreate" v-hasPermi="['system:key:add']">创建密钥</el-button>
       </el-col>
+      <el-col :span="1.5" v-if="isAdmin">
+        <el-button type="success" plain icon="Sort" @click="openBatch" v-hasPermi="['system:key:edit']">批量分配</el-button>
+      </el-col>
       <right-toolbar @queryTable="getList"></right-toolbar>
     </el-row>
 
@@ -208,5 +242,43 @@ if (isAdmin.value) loadUsers()
         <el-button type="primary" @click="submitBind">确定</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="batchOpen" title="批量分配（按列表从上到下顺序一一配对）" width="900px" append-to-body>
+      <el-alert
+        title="左栏勾选密钥、右栏勾选用户，数量需一致；按各自列表从上到下顺序配对，一个用户只能绑定一个 key。"
+        type="info"
+        :closable="false"
+        show-icon
+        class="mb8"
+      />
+      <el-row :gutter="16">
+        <el-col :span="12">
+          <div class="batch-title">密钥（{{ selectedKeys.length }} 已选）</div>
+          <el-table :data="keyList" height="360" @selection-change="rows => selectedKeys = rows.map(r => r.id)">
+            <el-table-column type="selection" width="45" />
+            <el-table-column label="ID" prop="id" width="70" />
+            <el-table-column label="名称" prop="keyName" :show-overflow-tooltip="true" />
+            <el-table-column label="密钥" prop="keyPrefix" width="130" />
+          </el-table>
+        </el-col>
+        <el-col :span="12">
+          <div class="batch-title">用户（{{ selectedUsers.length }} 已选）</div>
+          <el-table :data="userOptions" height="360" @selection-change="rows => selectedUsers = rows.map(r => r.userId)">
+            <el-table-column type="selection" width="45" />
+            <el-table-column label="ID" prop="userId" width="70" />
+            <el-table-column label="用户" prop="nickName" :show-overflow-tooltip="true" />
+            <el-table-column label="账号" prop="userName" :show-overflow-tooltip="true" />
+          </el-table>
+        </el-col>
+      </el-row>
+      <template #footer>
+        <el-button @click="batchOpen = false">取消</el-button>
+        <el-button type="primary" @click="submitBatch">确定分配</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
+
+<style scoped>
+.batch-title { font-weight: 600; margin-bottom: 8px; color: var(--el-text-color-primary); }
+</style>

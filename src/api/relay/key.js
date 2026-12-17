@@ -20,7 +20,12 @@ export function bindKey(id, userId) {
   return request({ url: '/relay/key/' + id + '/bind', method: 'put', params: userId ? { userId } : {} })
 }
 
-// 删除密钥记录：只删若依本地绑定，不删除 CPAMC 中的 key
+// 删除密钥（两端同步删除：CPAMC + 若依）
 export function deleteKey(id) {
   return request({ url: '/relay/key/' + id, method: 'delete' })
+}
+
+// 批量分配：keyIds[i] 分配给 userIds[i]，两数组长度须一致，返回成功数量。
+export function batchBindKeys(data) {
+  return request({ url: '/relay/key/batch-bind', method: 'post', data })
 }
