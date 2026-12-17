@@ -5,19 +5,43 @@ import { listUser } from '@/api/system/user'
 const { proxy } = getCurrentInstance()
 
 const loading = ref(true)
-const keyList = ref([])
-const isAdmin = computed(() => proxy.$auth.hasRole('admin'))
+const allKeys = ref([])
+// 管理入口按权限码判断，不按角色；与按钮上的 v-hasPermi 保持一致
+const canList = computed(() => proxy.$auth.hasPermi('system:key:list'))
+const canAdd = computed(() => proxy.$auth.hasPermi('system:key:add'))
+const canEdit = computed(() => proxy.$auth.hasPermi('system:key:edit'))
+const canRemove = computed(() => proxy.$auth.hasPermi('system:key:remove'))
 const showSearch = ref(true)
 const userOptions = ref([])
 const queryParams = reactive({ pageNum: 1, pageSize: 10, userId: undefined, bound: undefined })
-const total = ref(0)
 
-// 后端 list 仅支持 userId 筛选，“是否绑定”在前端对当前页数据过滤
-const filteredKeys = computed(() => keyList.value.filter(k => {
+// 后端 pageSize 上限 100：按 total 循环分页拉全量（key / 用户都走这里）
+async function fetchAllPages(fetchPage, size = 100) {
+  const all = []
+  let page = 1
+  let pagesTotal = 0
+  while (true) {
+    const res = await fetchPage({ pageNum: page, pageSize: size })
+    const rows = Array.isArray(res.rows) ? res.rows : []
+    all.push(...rows)
+    pagesTotal = res.total || 0
+    if (rows.length === 0 || all.length >= pagesTotal) break
+    page++
+  }
+  return all
+}
+
+// 全量 key 在本地按“是否绑定”过滤 + 本地分页，total 与分页始终一致
+const filteredKeys = computed(() => allKeys.value.filter(k => {
   if (queryParams.bound === '0') return !k.userId
   if (queryParams.bound === '1') return !!k.userId
   return true
 }))
+const total = computed(() => filteredKeys.value.length)
+const pagedKeys = computed(() => filteredKeys.value.slice(
+  (queryParams.pageNum - 1) * queryParams.pageSize,
+  queryParams.pageNum * queryParams.pageSize
+))
 
 const createOpen = ref(false)
 const createForm = reactive({ keyName: '', remark: '', userId: undefined })
@@ -32,13 +56,11 @@ const bindForm = reactive({ id: null, userId: null })
 const batchOpen = ref(false)
 const selectedKeys = ref([])
 const selectedUsers = ref([])
-const batchAllKeys = ref([])
-
-// 左栏只显示未分配（userId 为空）的 key
-const availableKeys = computed(() => batchAllKeys.value.filter(k => !k.userId))
+// 左栏只显示未分配（userId 为空）的 key（复用主列表全量数据）
+const availableKeys = computed(() => allKeys.value.filter(k => !k.userId))
 // 右栏只显示尚未绑定 key 的用户
 const availableUsers = computed(() => {
-  const bound = new Set(batchAllKeys.value.filter(k => k.userId).map(k => k.userId))
+  const bound = new Set(allKeys.value.filter(k => k.userId).map(k => k.userId))
   return userOptions.value.filter(u => !bound.has(u.userId))
 })
 
@@ -47,11 +69,6 @@ function openBatch() {
   selectedUsers.value = []
   batchOpen.value = true
   if (!userOptions.value.length) loadUsers()
-  listKeys({ pageNum: 1, pageSize: 1000 }).then(res => {
-    batchAllKeys.value = Array.isArray(res.rows) ? res.rows : []
-  }).catch(() => {
-    batchAllKeys.value = []
-  })
 }
 
 function submitBatch() {
@@ -93,28 +110,30 @@ function statusLabel(status) {
 
 function getList() {
   loading.value = true
-  listKeys({ pageNum: queryParams.pageNum, pageSize: queryParams.pageSize, userId: queryParams.userId }).then(res => {
-    keyList.value = Array.isArray(res.rows) ? res.rows : []
-    total.value = res.total || 0
+  fetchAllPages(p => listKeys({ ...p, userId: queryParams.userId })).then(rows => {
+    allKeys.value = rows
     loading.value = false
   }).catch(() => {
-    keyList.value = []
-    total.value = 0
+    allKeys.value = []
     loading.value = false
   })
 }
 
 function loadUsers() {
-  listUser({ pageNum: 1, pageSize: 1000 }).then(res => {
-    userOptions.value = Array.isArray(res.rows) ? res.rows : []
+  fetchAllPages(p => listUser(p)).then(rows => {
+    userOptions.value = rows
+  }).catch(() => {
+    userOptions.value = []
   })
 }
 
 function handleQuery() {
+  queryParams.pageNum = 1
   getList()
 }
 
 function resetQuery() {
+  queryParams.pageNum = 1
   queryParams.userId = undefined
   queryParams.bound = undefined
   getList()
@@ -137,7 +156,7 @@ function submitCreate() {
     if (!valid) return
     const payload = { keyName: createForm.keyName, remark: createForm.remark }
     // 绑定用户留空时不传 userId（默认不绑定）；只有明确选择才传给后端指定用户。
-    if (isAdmin.value && createForm.userId) payload.userId = createForm.userId
+    if (canEdit.value && createForm.userId) payload.userId = createForm.userId
     createKey(payload).then(() => {
       proxy.$modal.msgSuccess('创建成功')
       createOpen.value = false
@@ -167,7 +186,7 @@ function submitBind() {
 }
 
 function handleDelete(row) {
-  proxy.$modal.confirm('确认删除密钥「' + row.keyName + '」？将同时删除若依记录与 CPAMC 中的 key，使用该 key 的客户端会失效。').then(() => {
+  proxy.$modal.confirm('确认删除密钥「' + row.keyName + '」？将同时注销 CPAMC 的 key，使用该 key 的客户端会失效。').then(() => {
     return deleteKey(row.id)
   }).then(() => {
     proxy.$modal.msgSuccess('删除成功')
@@ -178,12 +197,12 @@ function handleDelete(row) {
 }
 
 getList()
-if (isAdmin.value) loadUsers()
+if (canEdit.value) loadUsers()
 </script>
 
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" :inline="true" v-if="isAdmin" v-show="showSearch" label-width="68px">
+    <el-form :model="queryParams" :inline="true" v-if="canList" v-show="showSearch" label-width="68px">
       <el-form-item label="绑定用户" prop="userId">
         <el-select v-model="queryParams.userId" placeholder="全部用户" clearable filterable style="width: 240px" @change="handleQuery">
           <el-option v-for="u in userOptions" :key="u.userId" :label="u.nickName + ' (' + u.userName + ')'" :value="u.userId" />
@@ -205,13 +224,13 @@ if (isAdmin.value) loadUsers()
       <el-col :span="1.5">
         <el-button type="primary" plain icon="Plus" @click="handleCreate" v-hasPermi="['system:key:add']">创建密钥</el-button>
       </el-col>
-      <el-col :span="1.5" v-if="isAdmin">
+      <el-col :span="1.5" v-if="canEdit">
         <el-button type="success" plain icon="Sort" @click="openBatch" v-hasPermi="['system:key:edit']">批量分配</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="filteredKeys">
+    <el-table v-loading="loading" :data="pagedKeys">
       <el-table-column label="ID" align="center" prop="id" width="80" />
       <el-table-column label="名称" align="center" prop="keyName" :show-overflow-tooltip="true" />
       <el-table-column label="密钥" align="center" prop="keyPrefix" width="140" />
@@ -228,7 +247,7 @@ if (isAdmin.value) loadUsers()
       <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true" />
       <el-table-column label="操作" align="center" width="180" class-name="small-padding fixed-width">
         <template #default="scope">
-          <el-button v-if="isAdmin" link type="primary" size="small" @click="handleBind(scope.row)" v-hasPermi="['system:key:edit']">绑定用户</el-button>
+          <el-button v-if="canEdit" link type="primary" size="small" @click="handleBind(scope.row)" v-hasPermi="['system:key:edit']">绑定用户</el-button>
           <el-button link type="danger" size="small" @click="handleDelete(scope.row)" v-hasPermi="['system:key:remove']">删除</el-button>
         </template>
       </el-table-column>
@@ -239,7 +258,6 @@ if (isAdmin.value) loadUsers()
       :total="total"
       v-model:page="queryParams.pageNum"
       v-model:limit="queryParams.pageSize"
-      @pagination="getList"
     />
 
     <el-dialog v-model="createOpen" title="创建密钥" width="500px" append-to-body>
@@ -247,7 +265,7 @@ if (isAdmin.value) loadUsers()
         <el-form-item label="名称" prop="keyName">
           <el-input v-model="createForm.keyName" placeholder="请输入密钥名称" />
         </el-form-item>
-        <el-form-item v-if="isAdmin" label="绑定用户" prop="userId">
+        <el-form-item v-if="canEdit" label="绑定用户" prop="userId">
           <el-select v-model="createForm.userId" placeholder="不填默认不绑定" clearable filterable style="width: 100%">
             <el-option v-for="u in userOptions" :key="u.userId" :label="u.nickName + ' (' + u.userName + ')'" :value="u.userId" />
           </el-select>
