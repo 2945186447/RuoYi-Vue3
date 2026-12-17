@@ -7,9 +7,17 @@ const { proxy } = getCurrentInstance()
 const loading = ref(true)
 const keyList = ref([])
 const isAdmin = computed(() => proxy.$auth.hasRole('admin'))
+const showSearch = ref(true)
 const userOptions = ref([])
-const queryParams = reactive({ pageNum: 1, pageSize: 10, userId: undefined })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, userId: undefined, bound: undefined })
 const total = ref(0)
+
+// 后端 list 仅支持 userId 筛选，“是否绑定”在前端对当前页数据过滤
+const filteredKeys = computed(() => keyList.value.filter(k => {
+  if (queryParams.bound === '0') return !k.userId
+  if (queryParams.bound === '1') return !!k.userId
+  return true
+}))
 
 const createOpen = ref(false)
 const createForm = reactive({ keyName: '', remark: '', userId: undefined })
@@ -85,7 +93,7 @@ function statusLabel(status) {
 
 function getList() {
   loading.value = true
-  listKeys(queryParams).then(res => {
+  listKeys({ pageNum: queryParams.pageNum, pageSize: queryParams.pageSize, userId: queryParams.userId }).then(res => {
     keyList.value = Array.isArray(res.rows) ? res.rows : []
     total.value = res.total || 0
     loading.value = false
@@ -108,6 +116,7 @@ function handleQuery() {
 
 function resetQuery() {
   queryParams.userId = undefined
+  queryParams.bound = undefined
   getList()
 }
 
@@ -174,10 +183,16 @@ if (isAdmin.value) loadUsers()
 
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" :inline="true" v-show="isAdmin" label-width="68px">
+    <el-form :model="queryParams" :inline="true" v-if="isAdmin" v-show="showSearch" label-width="68px">
       <el-form-item label="绑定用户" prop="userId">
         <el-select v-model="queryParams.userId" placeholder="全部用户" clearable filterable style="width: 240px" @change="handleQuery">
           <el-option v-for="u in userOptions" :key="u.userId" :label="u.nickName + ' (' + u.userName + ')'" :value="u.userId" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="是否绑定" prop="bound">
+        <el-select v-model="queryParams.bound" placeholder="全部" clearable style="width: 120px" @change="handleQuery">
+          <el-option label="已绑定" value="1" />
+          <el-option label="未绑定" value="0" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -193,10 +208,10 @@ if (isAdmin.value) loadUsers()
       <el-col :span="1.5" v-if="isAdmin">
         <el-button type="success" plain icon="Sort" @click="openBatch" v-hasPermi="['system:key:edit']">批量分配</el-button>
       </el-col>
-      <right-toolbar @queryTable="getList"></right-toolbar>
+      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="keyList">
+    <el-table v-loading="loading" :data="filteredKeys">
       <el-table-column label="ID" align="center" prop="id" width="80" />
       <el-table-column label="名称" align="center" prop="keyName" :show-overflow-tooltip="true" />
       <el-table-column label="密钥" align="center" prop="keyPrefix" width="140" />
